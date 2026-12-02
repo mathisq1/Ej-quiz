@@ -57,6 +57,9 @@
   .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: var(--night); padding: 10px 18px; border-radius: 999px; z-index: 6; font-size: 15px; display: none; }
   .keybtn { position: fixed; right: 16px; bottom: 16px; z-index: 5; border: 2px solid var(--cream); background: rgba(4,40,30,.7); color: var(--white); border-radius: 999px; padding: 10px 18px; min-height: 44px; font-weight: 700; }
   .admin .keybtn { display: none; }
+  .fsexit { position: fixed; top: 14px; right: 14px; z-index: 8; border: 0; border-radius: 999px; padding: 10px 18px; min-height: 44px; font-weight: 700; background: rgba(4,40,30,.85); color: var(--white); box-shadow: 0 0 0 2px var(--cream); opacity: .45; transition: opacity .25s; }
+  .fsexit:hover, .fsexit:focus-visible, body.moving .fsexit { opacity: 1; }
+  .fsexit:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
   .keybox { position: fixed; inset: 0; z-index: 9; background: rgba(4,40,30,.9); display: grid; place-items: center; }
   .keybox form { background: var(--white); color: var(--ink); border-radius: 22px; padding: 26px; width: min(420px, 90vw); }
   .keybox input { width: 100%; font: inherit; padding: 12px; border-radius: 12px; border: 2px solid #d9d2c0; margin: 10px 0 14px; }
@@ -75,6 +78,7 @@
   <button type="button" id="hide" title="Touche H">Masquer</button>
 </nav>
 <button type="button" class="keybtn" id="keybtn">Mode animateur</button>
+<button type="button" class="fsexit hidden" id="fsexit" title="Échap, F ou double-clic">✕ Quitter le plein écran</button>
 <div class="keybox hidden" id="keybox">
   <form id="keyform">
     <h2 style="margin:0 0 6px">Mode animateur</h2>
@@ -224,7 +228,17 @@ async function act(action, extra) {
 }
 document.getElementById('next').onclick = () => act('next');
 document.getElementById('prev').onclick = () => act('prev');
-document.getElementById('fs').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+const fsBtn = document.getElementById('fs'), fsExit = document.getElementById('fsexit');
+function toggleFs() { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else document.documentElement.requestFullscreen().catch(() => toast('Plein écran refusé par le navigateur')); }
+fsBtn.onclick = toggleFs; fsExit.onclick = toggleFs;
+document.addEventListener('fullscreenchange', () => {
+  const on = !!document.fullscreenElement;
+  fsBtn.textContent = on ? 'Quitter le plein écran' : 'Plein écran';
+  fsExit.classList.toggle('hidden', !on);
+  if (on) toast('Pour sortir : Échap, F, double-clic ou le bouton en haut à droite');
+});
+document.addEventListener('dblclick', e => { if (!e.target.closest('button, input, .keybox')) toggleFs(); });
+let moveT; document.addEventListener('mousemove', () => { document.body.classList.add('moving'); clearTimeout(moveT); moveT = setTimeout(() => document.body.classList.remove('moving'), 2000); });
 document.getElementById('hide').onclick = () => { controls.classList.add('hidden'); toast('Touche H pour réafficher les commandes'); };
 document.getElementById('reset').onclick = async () => { if (confirm('Effacer toutes les réponses et revenir à l’accueil ?')) { await act('reset'); last = { phase: '', q: null }; } };
 document.getElementById('csv').onclick = async () => {
@@ -239,10 +253,12 @@ document.getElementById('csv').onclick = async () => {
   a.download = 'ej-quiz-resultats.csv'; a.click();
 };
 document.addEventListener('keydown', e => {
-  if (!key || e.target.closest('input,textarea')) return;
+  if (e.target.closest('input,textarea')) return;
+  if (e.key.toLowerCase() === 'f') return toggleFs();
+  if (!key) return;
   if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); act('next'); }
   else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); act('prev'); }
-  else if (e.key.toLowerCase() === 'f') document.getElementById('fs').click();
+  else if (e.key.toLowerCase() === 'f') toggleFs();
   else if (e.key.toLowerCase() === 'h') controls.classList.toggle('hidden');
 });
 window.addEventListener('resize', fit);
