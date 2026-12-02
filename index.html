@@ -2,126 +2,159 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>EJ Quiz – test réseau</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#007643">
+<title>EJ Community Meeting · Quiz</title>
+<link rel="stylesheet" href="/style.css">
 <style>
-  :root { --green:#007643; --dgreen:#005430; --red:#f1000f; --cream:#ebe4d4; --gold:#f2b233; --white:#fffdf7; }
-  * { box-sizing: border-box; }
-  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--green); color: var(--white); }
-  main { max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; }
-  h1 { margin: 0 0 6px; font-size: 30px; }
-  .sub { margin: 0 0 24px; color: #d9efe3; line-height: 1.5; }
-  .verdict { background: var(--dgreen); border-radius: 18px; padding: 18px 20px; margin-bottom: 22px; font-size: 18px; line-height: 1.5; }
-  .verdict b { color: var(--gold); }
-  ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
-  li { background: var(--white); color: #222; border-radius: 14px; padding: 14px 16px; display: grid; grid-template-columns: 34px 1fr auto; gap: 12px; align-items: center; }
-  .dot { width: 26px; height: 26px; border-radius: 50%; background: #c9c2b0; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 15px; }
-  .ok .dot { background: #1a9b55; } .ko .dot { background: var(--red); } .warn .dot { background: #e39a12; }
-  .name { font-weight: 650; } .why { font-size: 13px; color: #555; margin-top: 2px; } .ms { font-size: 13px; color: #555; white-space: nowrap; }
-  .actions { margin-top: 24px; display: flex; gap: 12px; flex-wrap: wrap; }
-  button { font: inherit; font-weight: 650; border: 0; border-radius: 999px; padding: 12px 22px; cursor: pointer; min-height: 44px; }
-  .primary { background: var(--gold); color: #3a2600; } .ghost { background: transparent; color: var(--white); border: 2px solid var(--cream); }
-  textarea { width: 100%; margin-top: 14px; min-height: 150px; border-radius: 12px; border: 0; padding: 12px; font: 13px/1.4 ui-monospace, Menlo, Consolas, monospace; display: none; }
-  .tag { font-size: 11px; font-weight: 700; letter-spacing: .06em; color: var(--dgreen); background: #dff1e7; border-radius: 6px; padding: 2px 6px; margin-left: 6px; vertical-align: middle; }
+  body { min-height: 100%; }
+  .wrap { position: relative; z-index: 1; max-width: 560px; margin: 0 auto; padding: 18px 18px 40px; min-height: 100vh; display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; line-height: 1.2; }
+  .brand img { width: 44px; height: 44px; object-fit: contain; animation: swing 2.4s ease-in-out infinite alternate; transform-origin: 50% 0; }
+  .brand small { display: block; font-weight: 400; font-size: 12px; color: #cfe8db; }
+  .lang { display: flex; background: var(--dgreen); border-radius: 999px; padding: 3px; }
+  .lang button { border: 0; background: transparent; color: #cfe8db; font-weight: 700; font-size: 13px; padding: 8px 12px; border-radius: 999px; min-width: 44px; min-height: 36px; }
+  .lang button[aria-pressed="true"] { background: var(--cream); color: var(--dgreen); }
+  main { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 22px 0; }
+  .card { background: var(--white); color: var(--ink); border-radius: 22px; padding: 22px 20px; box-shadow: 0 10px 30px rgba(0,30,15,.25); animation: pop .45s ease-out; }
+  .pill { display: inline-block; background: var(--red); color: #fff; font-weight: 700; font-size: 13px; border-radius: 999px; padding: 5px 12px; margin-bottom: 12px; }
+  h1 { font-size: 21px; line-height: 1.35; margin: 0 0 16px; }
+  textarea { width: 100%; min-height: 120px; resize: vertical; border: 2px solid #d9d2c0; border-radius: 14px; padding: 12px 14px; font: 16px/1.45 Poppins, system-ui, sans-serif; color: var(--ink); background: #fff; }
+  textarea:focus-visible { outline: 3px solid var(--gold); outline-offset: 1px; border-color: transparent; }
+  .row { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font-size: 13px; color: var(--muted); }
+  .send { width: 100%; margin-top: 14px; border: 0; border-radius: 999px; background: var(--red); color: #fff; font-weight: 700; font-size: 17px; padding: 14px; min-height: 52px; }
+  .send:disabled { background: #c7bfae; }
+  .send:focus-visible, .scale button:focus-visible, .lang button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  .sent { list-style: none; margin: 16px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .sent li { background: #eef6f1; border-radius: 12px; padding: 10px 12px; font-size: 14px; display: flex; gap: 8px; animation: pop .35s ease-out; }
+  .sent li::before { content: "✓"; color: var(--green); font-weight: 800; }
+  .scale { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+  .scale button { border: 2px solid #d9d2c0; background: #fff; color: var(--ink); border-radius: 14px; font-weight: 700; font-size: 18px; min-height: 52px; }
+  .scale button[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: #fff; transform: scale(1.06); }
+  .ends { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .msg { margin-top: 14px; font-size: 14px; font-weight: 600; color: var(--green); min-height: 21px; }
+  .msg.err { color: var(--red); }
+  .center { text-align: center; }
+  .center img { width: 150px; height: auto; margin-bottom: 8px; }
+  .big { font-size: 24px; font-weight: 800; margin: 6px 0 8px; }
+  .soft { color: var(--muted); margin: 0; line-height: 1.5; }
+  .dots span { display: inline-block; width: 8px; height: 8px; margin: 0 3px; border-radius: 50%; background: var(--gold); animation: pop 1s infinite alternate; }
+  .dots span:nth-child(2) { animation-delay: .2s; } .dots span:nth-child(3) { animation-delay: .4s; }
+  footer { text-align: center; font-size: 12px; color: #cfe8db; }
+  .offline { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); background: var(--night); color: #fff; padding: 8px 14px; border-radius: 999px; font-size: 13px; z-index: 5; display: none; }
 </style>
 </head>
 <body>
-<main>
-  <h1>🎄 Test réseau du quiz</h1>
-  <p class="sub">Ouvre cette page sur le PC BNP qui affichera l'écran du quiz, puis sur un téléphone. Elle vérifie en 15 secondes quelles technologies temps réel passent sur ce réseau.</p>
-  <div class="verdict" id="verdict">Tests en cours…</div>
-  <ul id="list"></ul>
-  <div class="actions">
-    <button class="primary" id="copy">Copier les résultats</button>
-    <button class="ghost" id="rerun">Relancer</button>
-  </div>
-  <textarea id="out" readonly aria-label="Résultats à copier"></textarea>
-</main>
+<div class="snow" aria-hidden="true"></div>
+<div class="wrap">
+  <header>
+    <div class="brand"><img src="/img/b2.webp" alt=""><div>EJ Community Meeting #11<small>EJ Loop Kit · 15/12/2026</small></div></div>
+    <div class="lang" role="group" aria-label="Langue / Language">
+      <button type="button" data-lang="fr" aria-pressed="true">FR</button>
+      <button type="button" data-lang="en" aria-pressed="false">EN</button>
+    </div>
+  </header>
+  <main id="app" aria-live="polite"></main>
+  <footer id="foot"></footer>
+</div>
+<div class="offline" id="offline" role="status"></div>
+<script src="/client.js"></script>
 <script>
-const T = (ms, p) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('délai dépassé')), ms))]);
-const rid = () => Math.random().toString(36).slice(2, 10);
-
-// Each test resolves with a short detail string, or throws.
-const tests = [
-  { key:'vercel_get', name:'Vercel – lecture', tag:'même site', why:'Le site peut lire des données sur son propre serveur',
-    run: async () => { const r = await fetch('/api/ping?' + rid(), {cache:'no-store'}); const j = await r.json(); if (!j.ok) throw new Error('réponse invalide'); return 'région ' + j.region; } },
-  { key:'vercel_post', name:'Vercel – envoi de réponse', tag:'même site', why:'Un participant peut envoyer une réponse',
-    run: async () => { const r = await fetch('/api/ping', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({a: 42})}); const j = await r.json(); if (!j.echo || j.echo.a !== 42) throw new Error('écho invalide'); return 'OK'; } },
-  { key:'vercel_poll', name:'Vercel – rafraîchissement rapide', tag:'même site', why:'L’écran peut redemander les résultats toutes les secondes',
-    run: async () => { const t0 = performance.now(); for (let i = 0; i < 5; i++) { const r = await fetch('/api/ping?' + rid(), {cache:'no-store'}); await r.json(); } return Math.round((performance.now() - t0) / 5) + ' ms / requête'; } },
-  { key:'vercel_sse', name:'Vercel – flux en direct (SSE)', tag:'même site', why:'Les résultats arrivent en continu, sans attendre',
-    run: () => new Promise((res, rej) => { const es = new EventSource('/api/sse?' + rid()); const got = []; const t0 = performance.now();
-      es.onmessage = e => { got.push(performance.now() - t0); if (got.length === 4) { es.close(); const spread = got[3] - got[0];
-        spread > 1200 ? res('4 messages espacés (' + Math.round(spread) + ' ms)') : rej(new Error('messages groupés : le proxy bufferise')); } };
-      es.onerror = () => { es.close(); got.length >= 2 ? res(got.length + ' messages reçus') : rej(new Error('flux bloqué')); }; }) },
-  { key:'ws_echo', name:'WebSocket (générique)', tag:'externe', why:'Connexion temps réel classique vers un serveur extérieur',
-    run: () => new Promise((res, rej) => { const ws = new WebSocket('wss://echo.websocket.org'); const msg = 'ping-' + rid();
-      ws.onmessage = e => { if (String(e.data) === msg) { ws.close(); res('aller-retour OK'); } };
-      ws.onopen = () => ws.send(msg); ws.onerror = () => rej(new Error('connexion refusée')); }) },
-  { key:'ntfy', name:'ntfy.sh (publication / abonnement)', tag:'externe', why:'Service public sans compte, envoi + réception en direct',
-    run: () => new Promise(async (res, rej) => { const topic = 'ejquiz-test-' + rid(); const es = new EventSource('https://ntfy.sh/' + topic + '/sse');
-      let sent = false; es.onopen = async () => { if (sent) return; sent = true; try { await fetch('https://ntfy.sh/' + topic, {method:'POST', body:'hello'}); } catch (e) { es.close(); rej(new Error('envoi bloqué')); } };
-      es.onmessage = e => { try { const d = JSON.parse(e.data); if (d.event === 'message') { es.close(); res('message reçu'); } } catch {} };
-      es.onerror = () => { es.close(); rej(new Error('connexion bloquée')); }; }) },
-  { key:'ably', name:'Ably', tag:'externe', why:'Service temps réel professionnel (compte gratuit)',
-    run: async () => { const r = await fetch('https://rest.ably.io/time'); const j = await r.json(); if (!Array.isArray(j)) throw new Error('réponse inattendue');
-      await new Promise((res, rej) => { const ws = new WebSocket('wss://realtime.ably.io/?key=test.test:test&format=json'); ws.onopen = () => { ws.close(); res(); }; ws.onerror = () => rej(new Error('WebSocket bloqué')); }); return 'API + WebSocket joignables'; } },
-  { key:'pusher', name:'Pusher', tag:'externe', why:'Service temps réel professionnel (compte gratuit)',
-    run: () => new Promise((res, rej) => { const ws = new WebSocket('wss://ws-eu.pusher.com/app/test?protocol=7&client=js&version=8.0.0'); ws.onmessage = () => { ws.close(); res('WebSocket joignable'); }; ws.onerror = () => rej(new Error('WebSocket bloqué')); }) },
-  { key:'firebase', name:'Firebase (Google)', tag:'externe', why:'Base temps réel de Google',
-    run: async () => { await fetch('https://firestore.googleapis.com/', {mode:'no-cors', cache:'no-store'}); await fetch('https://firebaseio.com/', {mode:'no-cors', cache:'no-store'}); return 'domaines joignables'; } },
-  { key:'supabase', name:'Supabase', tag:'externe', why:'Base de données temps réel open source',
-    run: async () => { await fetch('https://api.supabase.com/', {mode:'no-cors', cache:'no-store'}); await fetch('https://supabase.co/', {mode:'no-cors', cache:'no-store'}); return 'domaines joignables'; } },
-];
-
-const list = document.getElementById('list'), verdict = document.getElementById('verdict'), out = document.getElementById('out');
-let results = {};
-
-function row(t) {
-  const li = document.createElement('li'); li.id = 'r-' + t.key;
-  const dot = document.createElement('span'); dot.className = 'dot'; dot.textContent = '…';
-  const mid = document.createElement('div');
-  const nm = document.createElement('div'); nm.className = 'name'; nm.textContent = t.name;
-  const tg = document.createElement('span'); tg.className = 'tag'; tg.textContent = t.tag; nm.appendChild(tg);
-  const why = document.createElement('div'); why.className = 'why'; why.textContent = t.why;
-  mid.append(nm, why);
-  const ms = document.createElement('div'); ms.className = 'ms'; ms.textContent = 'en cours';
-  li.append(dot, mid, ms); return li;
-}
-
-async function runAll() {
-  list.textContent = ''; results = {}; out.style.display = 'none'; verdict.textContent = 'Tests en cours…';
-  tests.forEach(t => list.appendChild(row(t)));
-  await Promise.all(tests.map(async t => {
-    const li = document.getElementById('r-' + t.key), dot = li.querySelector('.dot'), ms = li.querySelector('.ms'), why = li.querySelector('.why');
-    const t0 = performance.now();
-    try {
-      const detail = await T(9000, t.run());
-      const dt = Math.round(performance.now() - t0);
-      li.className = 'ok'; dot.textContent = '✓'; ms.textContent = dt + ' ms'; why.textContent = detail;
-      results[t.key] = {ok: true, ms: dt, detail};
-    } catch (e) {
-      li.className = 'ko'; dot.textContent = '✕'; ms.textContent = 'bloqué'; why.textContent = e.message || 'erreur';
-      results[t.key] = {ok: false, detail: e.message || 'erreur'};
-    }
-  }));
-  const v = results;
-  let msg;
-  if (v.vercel_get?.ok && v.vercel_post?.ok && v.vercel_sse?.ok) msg = '<b>Parfait :</b> tout peut passer par Vercel, en direct. Le quiz fonctionnera sur ce réseau.';
-  else if (v.vercel_get?.ok && v.vercel_post?.ok && v.vercel_poll?.ok) msg = '<b>Bon :</b> Vercel passe. Le flux continu est filtré, mais l’écran peut se rafraîchir chaque seconde : ça suffit pour 20 personnes.';
-  else if (v.ntfy?.ok || v.ably?.ok || v.pusher?.ok || v.ws_echo?.ok) msg = '<b>Possible :</b> Vercel est filtré, mais un service temps réel externe passe. On construira le quiz dessus.';
-  else msg = '<b>Bloqué :</b> rien ne passe sur ce réseau. Il faudra afficher l’écran depuis un autre appareil (4G / partage de connexion).';
-  verdict.innerHTML = msg;
-}
-
-document.getElementById('copy').onclick = async () => {
-  const lines = ['EJ quiz – test réseau', 'Appareil : ' + navigator.userAgent, 'Date : ' + new Date().toLocaleString('fr-FR'), ''];
-  tests.forEach(t => { const r = results[t.key] || {}; lines.push((r.ok ? '✓ ' : '✕ ') + t.name + ' — ' + (r.detail || 'non testé') + (r.ms ? ' (' + r.ms + ' ms)' : '')); });
-  const txt = lines.join('\n'); out.value = txt; out.style.display = 'block';
-  try { await navigator.clipboard.writeText(txt); document.getElementById('copy').textContent = 'Copié ✓'; } catch { out.select(); }
+const T = {
+  fr: { wait: "Bienvenue !", waitSub: "La session va commencer. Gardez cette page ouverte : la première question s'affichera ici.",
+        q: (n, t) => `Question ${n} / ${t}`, ph: "Votre réponse…", send: "Envoyer", sending: "Envoi…", sentOk: "Merci ! Votre réponse s'affiche à l'écran.",
+        another: "Vous pouvez ajouter une autre idée.", yours: "Vos réponses", tooMany: "Vous avez déjà envoyé le maximum de réponses pour cette question.",
+        closed: "Cette question est terminée, la suivante arrive.", err: "Envoi impossible, réessayez.", rated: v => `Note enregistrée : ${v}/10. Vous pouvez la modifier.`,
+        low: "Pas du tout", high: "Tout à fait", endT: "Merci !", endSub: "Merci pour votre participation, et joyeuses fêtes !", offline: "Connexion perdue, nouvelle tentative…",
+        foot: "Réponses anonymes", chars: n => `${n} caractères restants` },
+  en: { wait: "Welcome!", waitSub: "The session is about to start. Keep this page open: the first question will show up here.",
+        q: (n, t) => `Question ${n} of ${t}`, ph: "Your answer…", send: "Send", sending: "Sending…", sentOk: "Thank you! Your answer is on the screen.",
+        another: "You can add another idea.", yours: "Your answers", tooMany: "You have reached the maximum number of answers for this question.",
+        closed: "This question is closed, the next one is coming.", err: "Could not send, please try again.", rated: v => `Rating saved: ${v}/10. You can change it.`,
+        low: "Not at all", high: "Completely", endT: "Thank you!", endSub: "Thanks for taking part, and happy holidays!", offline: "Connection lost, retrying…",
+        foot: "Answers are anonymous", chars: n => `${n} characters left` },
 };
-document.getElementById('rerun').onclick = () => { document.getElementById('copy').textContent = 'Copier les résultats'; runAll(); };
-runAll();
+let lang = localStorage.getItem('ejq-lang') || ((navigator.language || 'fr').toLowerCase().startsWith('fr') ? 'fr' : 'en');
+const pid = (() => { let p = localStorage.getItem('ejq-pid'); if (!p) { p = rid(16); localStorage.setItem('ejq-pid', p); } return p; })();
+const app = document.getElementById('app');
+let state = null, shownKey = '', mine = JSON.parse(sessionStorage.getItem('ejq-mine') || '{}');
+const saveMine = () => sessionStorage.setItem('ejq-mine', JSON.stringify(mine));
+
+snow(document.querySelector('.snow'), 28);
+document.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { lang = b.dataset.lang; localStorage.setItem('ejq-lang', lang); shownKey = ''; render(); });
+
+function render() {
+  const t = T[lang];
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+  document.getElementById('foot').textContent = t.foot;
+  if (!state) return;
+  const key = lang + ':' + state.phase + ':' + state.q;
+  if (key === shownKey) return;   // keep what the person is typing
+  shownKey = key;
+  app.textContent = '';
+  if (state.phase === 'lobby') {
+    app.append(el('div', 'card center', [img('/img/santa.webp'), el('p', 'big', t.wait), el('p', 'soft', t.waitSub), el('p', 'dots', [el('span'), el('span'), el('span')])]));
+  } else if (state.phase === 'end') {
+    app.append(el('div', 'card center', [img('/img/tree.webp'), el('p', 'big', t.endT), el('p', 'soft', t.endSub)]));
+  } else {
+    const Q = state.question, card = el('div', 'card');
+    card.append(el('span', 'pill', t.q(state.q + 1, state.total)), el('h1', '', lang === 'fr' ? fr(Q.fr) : Q.en));
+    Q.type === 'rating' ? ratingUI(card, Q, t) : textUI(card, Q, t);
+    app.append(card);
+  }
+}
+
+function textUI(card, Q, t) {
+  const id = 'ans-' + state.q;
+  const label = el('label', 'sr-only', t.ph); label.htmlFor = id;
+  const ta = document.createElement('textarea'); ta.id = id; ta.maxLength = 280; ta.placeholder = t.ph;
+  const left = el('span', '', t.chars(280));
+  const btn = el('button', 'send', t.send); btn.type = 'button'; btn.disabled = true;
+  const msg = el('p', 'msg'); msg.setAttribute('role', 'status');
+  const list = el('ul', 'sent'); list.setAttribute('aria-label', t.yours);
+  (mine[state.q] || []).forEach(s => list.append(el('li', '', s)));
+  ta.oninput = () => { btn.disabled = !ta.value.trim(); left.textContent = t.chars(280 - ta.value.length); };
+  const q = state.q;
+  btn.onclick = async () => {
+    const text = ta.value.trim(); if (!text) return;
+    btn.disabled = true; btn.textContent = t.sending; msg.className = 'msg'; msg.textContent = '';
+    const r = await api('/api/answer', { pid, q, text });
+    btn.textContent = t.send;
+    if (r.ok) { (mine[q] = mine[q] || []).push(text); saveMine(); list.append(el('li', '', text)); ta.value = ''; left.textContent = t.chars(280); msg.textContent = t.sentOk + ' ' + t.another; ta.focus(); }
+    else { msg.className = 'msg err'; msg.textContent = r.status === 429 ? t.tooMany : r.status === 409 ? t.closed : t.err; btn.disabled = !ta.value.trim(); }
+  };
+  card.append(label, ta, el('div', 'row', [left]), btn, msg, list);
+}
+
+function ratingUI(card, Q, t) {
+  const grid = el('div', 'scale'); grid.setAttribute('role', 'group'); grid.setAttribute('aria-label', Q[lang] || Q.fr);
+  const msg = el('p', 'msg'); msg.setAttribute('role', 'status');
+  const q = state.q, chosen = (mine[q] || [])[0];
+  for (let v = Q.min; v <= Q.max; v++) {
+    const b = el('button', '', String(v)); b.type = 'button'; b.setAttribute('aria-pressed', String(chosen === v));
+    b.onclick = async () => {
+      grid.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+      const r = await api('/api/answer', { pid, q, value: v });
+      if (r.ok) { mine[q] = [v]; saveMine(); msg.className = 'msg'; msg.textContent = t.rated(v); }
+      else { msg.className = 'msg err'; msg.textContent = r.status === 409 ? t.closed : t.err; }
+    };
+    grid.append(b);
+  }
+  if (chosen !== undefined) msg.textContent = t.rated(chosen);
+  card.append(grid, el('div', 'ends', [el('span', '', `${Q.min} · ${t.low}`), el('span', '', `${t.high} · ${Q.max}`)]), msg);
+}
+
+const off = document.getElementById('offline');
+async function tick() {
+  const r = await api('/api/state');
+  if (r.ok) { off.style.display = 'none'; state = r.data; render(); }
+  else { off.textContent = T[lang].offline; off.style.display = 'block'; }
+}
+api('/api/join', { pid });
+render(); tick(); setInterval(tick, 2000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
 </script>
 </body>
 </html>

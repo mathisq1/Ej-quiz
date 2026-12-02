@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EJ Quiz – test réseau</title>
+<style>
+  :root { --green:#007643; --dgreen:#005430; --red:#f1000f; --cream:#ebe4d4; --gold:#f2b233; --white:#fffdf7; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--green); color: var(--white); }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { margin: 0 0 6px; font-size: 30px; }
+  .sub { margin: 0 0 24px; color: #d9efe3; line-height: 1.5; }
+  .verdict { background: var(--dgreen); border-radius: 18px; padding: 18px 20px; margin-bottom: 22px; font-size: 18px; line-height: 1.5; }
+  .verdict b { color: var(--gold); }
+  ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+  li { background: var(--white); color: #222; border-radius: 14px; padding: 14px 16px; display: grid; grid-template-columns: 34px 1fr auto; gap: 12px; align-items: center; }
+  .dot { width: 26px; height: 26px; border-radius: 50%; background: #c9c2b0; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 15px; }
+  .ok .dot { background: #1a9b55; } .ko .dot { background: var(--red); } .warn .dot { background: #e39a12; }
+  .name { font-weight: 650; } .why { font-size: 13px; color: #555; margin-top: 2px; } .ms { font-size: 13px; color: #555; white-space: nowrap; }
+  .actions { margin-top: 24px; display: flex; gap: 12px; flex-wrap: wrap; }
+  button { font: inherit; font-weight: 650; border: 0; border-radius: 999px; padding: 12px 22px; cursor: pointer; min-height: 44px; }
+  .primary { background: var(--gold); color: #3a2600; } .ghost { background: transparent; color: var(--white); border: 2px solid var(--cream); }
+  textarea { width: 100%; margin-top: 14px; min-height: 150px; border-radius: 12px; border: 0; padding: 12px; font: 13px/1.4 ui-monospace, Menlo, Consolas, monospace; display: none; }
+  .tag { font-size: 11px; font-weight: 700; letter-spacing: .06em; color: var(--dgreen); background: #dff1e7; border-radius: 6px; padding: 2px 6px; margin-left: 6px; vertical-align: middle; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🎄 Test réseau du quiz</h1>
+  <p class="sub">Ouvre cette page sur le PC BNP qui affichera l'écran du quiz, puis sur un téléphone. Elle vérifie en 15 secondes quelles technologies temps réel passent sur ce réseau.</p>
+  <div class="verdict" id="verdict">Tests en cours…</div>
+  <ul id="list"></ul>
+  <div class="actions">
+    <button class="primary" id="copy">Copier les résultats</button>
+    <button class="ghost" id="rerun">Relancer</button>
+  </div>
+  <textarea id="out" readonly aria-label="Résultats à copier"></textarea>
+</main>
+<script>
+const T = (ms, p) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('délai dépassé')), ms))]);
+const rid = () => Math.random().toString(36).slice(2, 10);
+
+// Each test resolves with a short detail string, or throws.
+const tests = [
+  { key:'vercel_get', name:'Vercel – lecture', tag:'même site', why:'Le site peut lire des données sur son propre serveur',
+    run: async () => { const r = await fetch('/api/ping?' + rid(), {cache:'no-store'}); const j = await r.json(); if (!j.ok) throw new Error('réponse invalide'); return 'région ' + j.region; } },
+  { key:'vercel_post', name:'Vercel – envoi de réponse', tag:'même site', why:'Un participant peut envoyer une réponse',
+    run: async () => { const r = await fetch('/api/ping', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({a: 42})}); const j = await r.json(); if (!j.echo || j.echo.a !== 42) throw new Error('écho invalide'); return 'OK'; } },
+  { key:'vercel_poll', name:'Vercel – rafraîchissement rapide', tag:'même site', why:'L’écran peut redemander les résultats toutes les secondes',
+    run: async () => { const t0 = performance.now(); for (let i = 0; i < 5; i++) { const r = await fetch('/api/ping?' + rid(), {cache:'no-store'}); await r.json(); } return Math.round((performance.now() - t0) / 5) + ' ms / requête'; } },
+  { key:'vercel_sse', name:'Vercel – flux en direct (SSE)', tag:'même site', why:'Les résultats arrivent en continu, sans attendre',
+    run: () => new Promise((res, rej) => { const es = new EventSource('/api/sse?' + rid()); const got = []; const t0 = performance.now();
+      es.onmessage = e => { got.push(performance.now() - t0); if (got.length === 4) { es.close(); const spread = got[3] - got[0];
+        spread > 1200 ? res('4 messages espacés (' + Math.round(spread) + ' ms)') : rej(new Error('messages groupés : le proxy bufferise')); } };
+      es.onerror = () => { es.close(); got.length >= 2 ? res(got.length + ' messages reçus') : rej(new Error('flux bloqué')); }; }) },
+  { key:'ws_echo', name:'WebSocket (générique)', tag:'externe', why:'Connexion temps réel classique vers un serveur extérieur',
+    run: () => new Promise((res, rej) => { const ws = new WebSocket('wss://echo.websocket.org'); const msg = 'ping-' + rid();
+      ws.onmessage = e => { if (String(e.data) === msg) { ws.close(); res('aller-retour OK'); } };
+      ws.onopen = () => ws.send(msg); ws.onerror = () => rej(new Error('connexion refusée')); }) },
+  { key:'ntfy', name:'ntfy.sh (publication / abonnement)', tag:'externe', why:'Service public sans compte, envoi + réception en direct',
+    run: () => new Promise(async (res, rej) => { const topic = 'ejquiz-test-' + rid(); const es = new EventSource('https://ntfy.sh/' + topic + '/sse');
+      let sent = false; es.onopen = async () => { if (sent) return; sent = true; try { await fetch('https://ntfy.sh/' + topic, {method:'POST', body:'hello'}); } catch (e) { es.close(); rej(new Error('envoi bloqué')); } };
+      es.onmessage = e => { try { const d = JSON.parse(e.data); if (d.event === 'message') { es.close(); res('message reçu'); } } catch {} };
+      es.onerror = () => { es.close(); rej(new Error('connexion bloquée')); }; }) },
+  { key:'ably', name:'Ably', tag:'externe', why:'Service temps réel professionnel (compte gratuit)',
+    run: async () => { const r = await fetch('https://rest.ably.io/time'); const j = await r.json(); if (!Array.isArray(j)) throw new Error('réponse inattendue');
+      await new Promise((res, rej) => { const ws = new WebSocket('wss://realtime.ably.io/?key=test.test:test&format=json'); ws.onopen = () => { ws.close(); res(); }; ws.onerror = () => rej(new Error('WebSocket bloqué')); }); return 'API + WebSocket joignables'; } },
+  { key:'pusher', name:'Pusher', tag:'externe', why:'Service temps réel professionnel (compte gratuit)',
+    run: () => new Promise((res, rej) => { const ws = new WebSocket('wss://ws-eu.pusher.com/app/test?protocol=7&client=js&version=8.0.0'); ws.onmessage = () => { ws.close(); res('WebSocket joignable'); }; ws.onerror = () => rej(new Error('WebSocket bloqué')); }) },
+  { key:'firebase', name:'Firebase (Google)', tag:'externe', why:'Base temps réel de Google',
+    run: async () => { await fetch('https://firestore.googleapis.com/', {mode:'no-cors', cache:'no-store'}); await fetch('https://firebaseio.com/', {mode:'no-cors', cache:'no-store'}); return 'domaines joignables'; } },
+  { key:'supabase', name:'Supabase', tag:'externe', why:'Base de données temps réel open source',
+    run: async () => { await fetch('https://api.supabase.com/', {mode:'no-cors', cache:'no-store'}); await fetch('https://supabase.co/', {mode:'no-cors', cache:'no-store'}); return 'domaines joignables'; } },
+];
+
+const list = document.getElementById('list'), verdict = document.getElementById('verdict'), out = document.getElementById('out');
+let results = {};
+
+function row(t) {
+  const li = document.createElement('li'); li.id = 'r-' + t.key;
+  const dot = document.createElement('span'); dot.className = 'dot'; dot.textContent = '…';
+  const mid = document.createElement('div');
+  const nm = document.createElement('div'); nm.className = 'name'; nm.textContent = t.name;
+  const tg = document.createElement('span'); tg.className = 'tag'; tg.textContent = t.tag; nm.appendChild(tg);
+  const why = document.createElement('div'); why.className = 'why'; why.textContent = t.why;
+  mid.append(nm, why);
+  const ms = document.createElement('div'); ms.className = 'ms'; ms.textContent = 'en cours';
+  li.append(dot, mid, ms); return li;
+}
+
+async function runAll() {
+  list.textContent = ''; results = {}; out.style.display = 'none'; verdict.textContent = 'Tests en cours…';
+  tests.forEach(t => list.appendChild(row(t)));
+  await Promise.all(tests.map(async t => {
+    const li = document.getElementById('r-' + t.key), dot = li.querySelector('.dot'), ms = li.querySelector('.ms'), why = li.querySelector('.why');
+    const t0 = performance.now();
+    try {
+      const detail = await T(9000, t.run());
+      const dt = Math.round(performance.now() - t0);
+      li.className = 'ok'; dot.textContent = '✓'; ms.textContent = dt + ' ms'; why.textContent = detail;
+      results[t.key] = {ok: true, ms: dt, detail};
+    } catch (e) {
+      li.className = 'ko'; dot.textContent = '✕'; ms.textContent = 'bloqué'; why.textContent = e.message || 'erreur';
+      results[t.key] = {ok: false, detail: e.message || 'erreur'};
+    }
+  }));
+  const v = results;
+  let msg;
+  if (v.vercel_get?.ok && v.vercel_post?.ok && v.vercel_sse?.ok) msg = '<b>Parfait :</b> tout peut passer par Vercel, en direct. Le quiz fonctionnera sur ce réseau.';
+  else if (v.vercel_get?.ok && v.vercel_post?.ok && v.vercel_poll?.ok) msg = '<b>Bon :</b> Vercel passe. Le flux continu est filtré, mais l’écran peut se rafraîchir chaque seconde : ça suffit pour 20 personnes.';
+  else if (v.ntfy?.ok || v.ably?.ok || v.pusher?.ok || v.ws_echo?.ok) msg = '<b>Possible :</b> Vercel est filtré, mais un service temps réel externe passe. On construira le quiz dessus.';
+  else msg = '<b>Bloqué :</b> rien ne passe sur ce réseau. Il faudra afficher l’écran depuis un autre appareil (4G / partage de connexion).';
+  verdict.innerHTML = msg;
+}
+
+document.getElementById('copy').onclick = async () => {
+  const lines = ['EJ quiz – test réseau', 'Appareil : ' + navigator.userAgent, 'Date : ' + new Date().toLocaleString('fr-FR'), ''];
+  tests.forEach(t => { const r = results[t.key] || {}; lines.push((r.ok ? '✓ ' : '✕ ') + t.name + ' — ' + (r.detail || 'non testé') + (r.ms ? ' (' + r.ms + ' ms)' : '')); });
+  const txt = lines.join('\n'); out.value = txt; out.style.display = 'block';
+  try { await navigator.clipboard.writeText(txt); document.getElementById('copy').textContent = 'Copié ✓'; } catch { out.select(); }
+};
+document.getElementById('rerun').onclick = () => { document.getElementById('copy').textContent = 'Copier les résultats'; runAll(); };
+runAll();
+</script>
+</body>
+</html>

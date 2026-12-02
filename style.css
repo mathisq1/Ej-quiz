@@ -1,0 +1,29 @@
+@font-face { font-family: Poppins; font-weight: 400; font-display: swap; src: url(/fonts/poppins-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: Poppins; font-weight: 600; font-display: swap; src: url(/fonts/poppins-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: Poppins; font-weight: 700; font-display: swap; src: url(/fonts/poppins-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family: Poppins; font-weight: 800; font-display: swap; src: url(/fonts/poppins-latin-800-normal.woff2) format("woff2"); }
+
+:root {
+  --green: #007643; --dgreen: #005430; --night: #08342a;
+  --red: #e1000e; --dred: #aa0a14; --cream: #ebe4d4; --white: #fffdf7;
+  --gold: #f2b233; --ink: #1f2a24; --muted: #5d6b63;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  font-family: Poppins, system-ui, sans-serif; color: var(--white);
+  background-color: var(--green);
+  background-image: radial-gradient(var(--dgreen) 3px, transparent 3.5px);
+  background-size: 64px 64px; background-position: 0 0;
+}
+button { font: inherit; cursor: pointer; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* falling snow */
+.snow { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+.snow i { position: absolute; top: -12px; border-radius: 50%; background: #fff; opacity: .85; animation: fall linear infinite; }
+@keyframes fall { to { transform: translate3d(var(--dx, 20px), 110vh, 0); } }
+@media (prefers-reduced-motion: reduce) { .snow { display: none; } * { animation-duration: .001s !important; } }
+
+@keyframes pop { 0% { transform: scale(.4); opacity: 0; } 70% { transform: scale(1.06); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes swing { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
