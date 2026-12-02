@@ -55,6 +55,8 @@
   .controls button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
   .hidden { display: none !important; }
   .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: var(--night); padding: 10px 18px; border-radius: 999px; z-index: 6; font-size: 15px; display: none; }
+  .keybtn { position: fixed; right: 16px; bottom: 16px; z-index: 5; border: 2px solid var(--cream); background: rgba(4,40,30,.7); color: var(--white); border-radius: 999px; padding: 10px 18px; min-height: 44px; font-weight: 700; }
+  .admin .keybtn { display: none; }
   .keybox { position: fixed; inset: 0; z-index: 9; background: rgba(4,40,30,.9); display: grid; place-items: center; }
   .keybox form { background: var(--white); color: var(--ink); border-radius: 22px; padding: 26px; width: min(420px, 90vw); }
   .keybox input { width: 100%; font: inherit; padding: 12px; border-radius: 12px; border: 2px solid #d9d2c0; margin: 10px 0 14px; }
@@ -72,6 +74,19 @@
   <button type="button" class="danger" id="reset">Réinitialiser</button>
   <button type="button" id="hide" title="Touche H">Masquer</button>
 </nav>
+<button type="button" class="keybtn" id="keybtn">Mode animateur</button>
+<div class="keybox hidden" id="keybox">
+  <form id="keyform">
+    <h2 style="margin:0 0 6px">Mode animateur</h2>
+    <label for="keyinput">Clé animateur</label>
+    <input id="keyinput" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ej-…" required>
+    <p id="keyerr" style="color:var(--red);margin:0 0 12px;min-height:20px" role="status"></p>
+    <div style="display:flex;gap:10px;justify-content:flex-end">
+      <button type="button" id="keycancel" style="border:0;border-radius:999px;padding:10px 18px;min-height:44px;background:var(--cream);font-weight:700">Annuler</button>
+      <button type="submit" style="border:0;border-radius:999px;padding:10px 18px;min-height:44px;background:var(--red);color:#fff;font-weight:700">Valider</button>
+    </div>
+  </form>
+</div>
 <div class="toast" id="toast" role="status"></div>
 <script src="/lib/qrcode.js"></script>
 <script src="/client.js"></script>
@@ -82,15 +97,25 @@ snow(document.querySelector('.snow'), 40);
 ['cane','stocking','cane','stocking','cane','stocking','cane','stocking','cane'].forEach(n => document.getElementById('garland').append(img('/img/' + n + '.webp')));
 
 // presenter key: from #key=… (kept on this computer), checked by the server
-let key = new URLSearchParams(location.hash.slice(1)).get('key') || localStorage.getItem('ejq-key') || '';
-if (location.hash) history.replaceState(null, '', location.pathname);
+let key = new URLSearchParams(location.hash.slice(1)).get('key') || new URLSearchParams(location.search).get('key') || localStorage.getItem('ejq-key') || '';
+if (location.hash || location.search) history.replaceState(null, '', location.pathname);
 const controls = document.getElementById('controls');
-async function checkKey() {
-  if (!key) return;
+async function checkKey(fromForm) {
+  if (!key) return false;
   const r = await api('/api/admin', { key, action: 'check' });
-  if (r.ok) { localStorage.setItem('ejq-key', key); controls.classList.remove('hidden'); document.body.classList.add('admin'); }
-  else { localStorage.removeItem('ejq-key'); key = ''; toast('Clé animateur invalide : écran en lecture seule'); }
+  if (r.ok) { try { localStorage.setItem('ejq-key', key); } catch {} controls.classList.remove('hidden'); document.body.classList.add('admin'); toast('Mode animateur activé : flèche → pour lancer'); return true; }
+  try { localStorage.removeItem('ejq-key'); } catch {} key = '';
+  if (!fromForm) toast('Clé animateur invalide : cliquez sur « Mode animateur »');
+  return false;
 }
+const keybox = document.getElementById('keybox'), keyinput = document.getElementById('keyinput');
+document.getElementById('keybtn').onclick = () => { keybox.classList.remove('hidden'); keyinput.value = ''; document.getElementById('keyerr').textContent = ''; keyinput.focus(); };
+document.getElementById('keycancel').onclick = () => keybox.classList.add('hidden');
+document.getElementById('keyform').onsubmit = async e => {
+  e.preventDefault(); key = keyinput.value.trim();
+  if (await checkKey(true)) keybox.classList.add('hidden');
+  else document.getElementById('keyerr').textContent = 'Clé incorrecte, vérifiez-la.';
+};
 
 function qrNode(size) {
   const q = qrcode(0, 'M'); q.addData(JOIN_URL); q.make();
