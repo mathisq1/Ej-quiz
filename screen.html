@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>EJ Quiz · Écran</title>
+<title>EJ Quiz · Screen</title>
 <link rel="stylesheet" href="/style.css">
 <style>
   body { overflow: hidden; }
@@ -71,26 +71,26 @@
 <div class="snow" aria-hidden="true"></div>
 <div class="garland" aria-hidden="true" id="garland"></div>
 <div class="stage" id="stage"></div>
-<nav class="controls hidden" id="controls" aria-label="Commandes animateur">
-  <button type="button" id="prev" title="Flèche gauche">◀ Précédent</button>
-  <button type="button" class="main" id="next" title="Flèche droite">Suivant ▶</button>
-  <button type="button" id="fs" title="Touche F">Plein écran</button>
-  <button type="button" id="csv">Exporter</button>
-  <button type="button" class="danger" id="reset">Réinitialiser</button>
-  <button type="button" id="hide" title="Touche H">Masquer</button>
+<nav class="controls hidden" id="controls" aria-label="Presenter controls">
+  <button type="button" id="prev" title="Left arrow">◀ Previous</button>
+  <button type="button" class="main" id="next" title="Right arrow">Next ▶</button>
+  <button type="button" id="fs" title="F key">Full screen</button>
+  <button type="button" id="csv">Export</button>
+  <button type="button" class="danger" id="reset">Reset</button>
+  <button type="button" id="hide" title="H key">Hide</button>
 </nav>
-<button type="button" class="keybtn" id="keybtn">Mode animateur</button>
-<button type="button" class="showctl hidden" id="showctl" title="Touche H">☰ Afficher les commandes</button>
-<button type="button" class="fsexit hidden" id="fsexit" title="Échap, F ou double-clic">✕ Quitter le plein écran</button>
+<button type="button" class="keybtn" id="keybtn">Presenter mode</button>
+<button type="button" class="showctl hidden" id="showctl" title="H key">☰ Show controls</button>
+<button type="button" class="fsexit hidden" id="fsexit" title="Esc, F or double-click">✕ Exit full screen</button>
 <div class="keybox hidden" id="keybox">
   <form id="keyform">
-    <h2 style="margin:0 0 6px">Mode animateur</h2>
-    <label for="keyinput">Clé animateur</label>
+    <h2 style="margin:0 0 6px">Presenter mode</h2>
+    <label for="keyinput">Presenter key</label>
     <input id="keyinput" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ej-…" required>
     <p id="keyerr" style="color:var(--red);margin:0 0 12px;min-height:20px" role="status"></p>
     <div style="display:flex;gap:10px;justify-content:flex-end">
-      <button type="button" id="keycancel" style="border:0;border-radius:999px;padding:10px 18px;min-height:44px;background:var(--cream);font-weight:700">Annuler</button>
-      <button type="submit" style="border:0;border-radius:999px;padding:10px 18px;min-height:44px;background:var(--red);color:#fff;font-weight:700">Valider</button>
+      <button type="button" id="keycancel" style="border:0;border-radius:999px;padding:10px 18px;min-height:44px;background:var(--cream);font-weight:700">Cancel</button>
+      <button type="submit" style="border:0;border-radius:999px;padding:10px 18px;min-height:44px;background:var(--red);color:#fff;font-weight:700">Confirm</button>
     </div>
   </form>
 </div>
@@ -110,9 +110,9 @@ const controls = document.getElementById('controls');
 async function checkKey(fromForm) {
   if (!key) return false;
   const r = await api('/api/admin', { key, action: 'check' });
-  if (r.ok) { try { localStorage.setItem('ejq-key', key); } catch {} controls.classList.remove('hidden'); document.body.classList.add('admin'); toast('Mode animateur activé : flèche → pour lancer'); return true; }
+  if (r.ok) { try { localStorage.setItem('ejq-key', key); } catch {} controls.classList.remove('hidden'); document.body.classList.add('admin'); toast('Presenter mode on: press → to start'); return true; }
   try { localStorage.removeItem('ejq-key'); } catch {} key = '';
-  if (!fromForm) toast('Clé animateur invalide : cliquez sur « Mode animateur »');
+  if (!fromForm) toast('Invalid presenter key: click “Presenter mode”');
   return false;
 }
 const keybox = document.getElementById('keybox'), keyinput = document.getElementById('keyinput');
@@ -121,7 +121,7 @@ document.getElementById('keycancel').onclick = () => keybox.classList.add('hidde
 document.getElementById('keyform').onsubmit = async e => {
   e.preventDefault(); key = keyinput.value.trim();
   if (await checkKey(true)) keybox.classList.add('hidden');
-  else document.getElementById('keyerr').textContent = 'Clé incorrecte, vérifiez-la.';
+  else document.getElementById('keyerr').textContent = 'Wrong key, please check it.';
 };
 
 function qrNode(size) {
@@ -130,11 +130,11 @@ function qrNode(size) {
   c.width = c.height = px * (n + m * 2); const g = c.getContext('2d');
   g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#0b3d27';
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) g.fillRect((x + m) * px, (y + m) * px, px, px);
-  c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'QR code : ' + JOIN_URL);
+  c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'QR code: ' + JOIN_URL);
   return c;
 }
 function qrCard(big) {
-  return el('div', 'qr', [qrNode(big ? 900 : 500), el('b', '', 'Scannez pour répondre · Scan to answer'), el('span', '', JOIN_URL.replace(/^https?:\/\//, '').replace(/\/$/, ''))]);
+  return el('div', 'qr', [qrNode(big ? 900 : 500), el('b', '', 'Scan to answer · Scannez pour répondre'), el('span', '', JOIN_URL.replace(/^https?:\/\//, '').replace(/\/$/, ''))]);
 }
 function stat(n, label) { const s = el('div', 'stat', [el('b', '', String(n)), el('span', '', label)]); return s; }
 
@@ -151,20 +151,20 @@ function build(s) {
   refs = {};
   if (s.phase === 'lobby') {
     refs.count = el('b', '', '0');
-    const txt = el('div', '', [el('h1', '', 'EJ Community Meeting #11'), el('p', '', 'Scannez le QR code pour participer · Scan the QR code to join'),
-      el('div', 'stat', [refs.count, el('span', '', 'participants connectés · joined')])]);
+    const txt = el('div', '', [el('h1', '', 'EJ Community Meeting #11'), el('p', '', 'Scan the QR code to join · Scannez le QR code pour participer'),
+      el('div', 'stat', [refs.count, el('span', '', 'participants joined')])]);
     stage.append(el('div', 'lobby', [qrCard(true), txt]));
     return;
   }
   if (s.phase === 'end') {
-    stage.append(el('div', 'end', [img('/img/tree.webp'), el('div', '', [el('h1', '', 'Merci ! Thank you!'), el('p', '', 'Happy Holidays from the EJ team!')])]));
+    stage.append(el('div', 'end', [img('/img/tree.webp'), el('div', '', [el('h1', '', 'Thank you! Merci !'), el('p', '', 'Happy Holidays from the EJ team!')])]));
     return;
   }
   const Q = s.question;
   refs.count = el('b', '', '0'); refs.ans = el('b', '', '0');
-  const aside = el('aside', '', [qrCard(false), el('div', 'stat', [refs.count, el('span', '', 'participants')]), el('div', 'stat', [refs.ans, el('span', '', Q.type === 'rating' ? 'notes reçues' : 'réponses')])]);
+  const aside = el('aside', '', [qrCard(false), el('div', 'stat', [refs.count, el('span', '', 'participants')]), el('div', 'stat', [refs.ans, el('span', '', Q.type === 'rating' ? 'ratings' : 'answers')])]);
   refs.board = el('div', 'board');
-  const sec = el('section', '', [el('span', 'pill', `Question ${s.q + 1} / ${s.total}`), el('h1', '', fr(Q.fr)), el('p', 'en', Q.en), refs.board]);
+  const sec = el('section', '', [el('span', 'pill', `Question ${s.q + 1} / ${s.total}`), el('h1', '', Q.en), el('p', 'en', fr(Q.fr)), refs.board]);
   stage.append(aside, sec);
   if (Q.type === 'rating') {
     refs.avg = el('b', '', '–'); refs.n = el('span', '', '');
@@ -175,9 +175,9 @@ function build(s) {
       i.style.background = col; i.style.height = '0%';
       bars.append(el('div', 'bar', [em, i, el('strong', '', String(v))])); refs.bars.push({ i, em });
     }
-    refs.board.append(el('div', 'rating', [el('div', 'avg', [refs.avg, el('span', '', 'moyenne / 10'), el('br'), refs.n]), bars]));
+    refs.board.append(el('div', 'rating', [el('div', 'avg', [refs.avg, el('span', '', 'average / 10'), el('br'), refs.n]), bars]));
   } else {
-    refs.notes = el('div', 'notes'); refs.empty = el('div', 'empty', [img('/img/elf.webp'), 'En attente des premières réponses… · Waiting for answers…']);
+    refs.notes = el('div', 'notes'); refs.empty = el('div', 'empty', [img('/img/elf.webp'), 'Waiting for the first answers… · En attente des premières réponses…']);
     refs.board.append(refs.empty, refs.notes);
   }
 }
@@ -188,7 +188,7 @@ function update(s, R) {
   if (R.type === 'rating' && refs.bars) {
     const max = Math.max(1, ...R.dist);
     R.dist.forEach((n, k) => { refs.bars[k].i.style.height = (n / max * 100) + '%'; refs.bars[k].em.textContent = n ? n : ''; });
-    refs.avg.textContent = R.avg === null ? '–' : R.avg.toFixed(1).replace('.', ',');
+    refs.avg.textContent = R.avg === null ? '–' : R.avg.toFixed(1);
     refs.n.textContent = R.count + (R.count > 1 ? ' votes' : ' vote');
   }
   if (R.type === 'text' && refs.notes) {
@@ -199,8 +199,8 @@ function update(s, R) {
       if (noteIds.has(it.id)) return;
       noteIds.add(it.id);
       const note = el('div', 'note c' + (k % 4), it.text); note.dataset.id = it.id;
-      const x = el('button', '', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Supprimer cette réponse');
-      x.onclick = async () => { if (!confirm('Supprimer cette réponse de l’écran ?')) return; const r = await api('/api/admin', { key, action: 'delete', q: s.q, id: it.id }); if (r.ok) note.remove(); };
+      const x = el('button', '', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Remove this answer');
+      x.onclick = async () => { if (!confirm('Remove this answer from the screen?')) return; const r = await api('/api/admin', { key, action: 'delete', q: s.q, id: it.id }); if (r.ok) note.remove(); };
       note.append(x); refs.notes.append(note);
     });
     fit();
@@ -219,26 +219,26 @@ async function tick() {
   if (busy) return; busy = true;
   const r = await api('/api/results');
   busy = false;
-  if (r.ok) render(r.data); else toast('Connexion perdue, nouvelle tentative…');
+  if (r.ok) render(r.data); else toast('Connection lost, retrying…');
 }
 let acting = false;
 async function act(action, extra) {
   if (acting) return; acting = true;
   const r = await api('/api/admin', { key, action, ...extra });
   acting = false;
-  if (!r.ok) toast('Action impossible (' + r.status + ')'); else tick();
+  if (!r.ok) toast('Action failed (' + r.status + ')'); else tick();
   return r;
 }
 document.getElementById('next').onclick = () => act('next');
 document.getElementById('prev').onclick = () => act('prev');
 const fsBtn = document.getElementById('fs'), fsExit = document.getElementById('fsexit');
-function toggleFs() { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else document.documentElement.requestFullscreen().catch(() => toast('Plein écran refusé par le navigateur')); }
+function toggleFs() { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else document.documentElement.requestFullscreen().catch(() => toast('Full screen blocked by the browser')); }
 fsBtn.onclick = toggleFs; fsExit.onclick = toggleFs;
 document.addEventListener('fullscreenchange', () => {
   const on = !!document.fullscreenElement;
-  fsBtn.textContent = on ? 'Quitter le plein écran' : 'Plein écran';
+  fsBtn.textContent = on ? 'Exit full screen' : 'Full screen';
   fsExit.classList.toggle('hidden', !on);
-  if (on) toast('Pour sortir : Échap, F, double-clic ou le bouton en haut à droite');
+  if (on) toast('To exit: Esc, F, double-click or the button top right');
 });
 document.addEventListener('dblclick', e => { if (!e.target.closest('button, input, .keybox')) toggleFs(); });
 let moveT; document.addEventListener('mousemove', () => { document.body.classList.add('moving'); clearTimeout(moveT); moveT = setTimeout(() => document.body.classList.remove('moving'), 2000); });
@@ -246,13 +246,13 @@ const showctl = document.getElementById('showctl');
 function setControls(show) {
   if (!document.body.classList.contains('admin')) return;
   controls.classList.toggle('hidden', !show); showctl.classList.toggle('hidden', show);
-  if (!show) toast('Bougez la souris ou appuyez sur H pour réafficher les commandes');
+  if (!show) toast('Move the mouse or press H to show the controls again');
 }
 document.getElementById('hide').onclick = () => setControls(false);
 showctl.onclick = () => setControls(true);
-document.getElementById('reset').onclick = async () => { if (confirm('Effacer toutes les réponses et revenir à l’accueil ?')) { await act('reset'); last = { phase: '', q: null }; } };
+document.getElementById('reset').onclick = async () => { if (confirm('Erase all answers and go back to the start screen?')) { await act('reset'); last = { phase: '', q: null }; } };
 document.getElementById('csv').onclick = async () => {
-  const r = await api('/api/admin', { key, action: 'export' }); if (!r.ok) return toast('Export impossible');
+  const r = await api('/api/admin', { key, action: 'export' }); if (!r.ok) return toast('Export failed');
   const rows = [['question', 'type', 'reponse / note', 'nombre']];
   r.data.all.forEach(({ q, question, results }) => {
     if (results.type === 'rating') results.dist.forEach((n, k) => rows.push([`Q${q + 1} ${question.fr}`, 'note', results.min + k, n]));

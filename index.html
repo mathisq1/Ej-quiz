@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -51,8 +51,8 @@
   <header>
     <div class="brand"><img src="/img/b2.webp" alt=""><div>EJ Community Meeting #11<small>EJ Loop Kit · 15/12/2026</small></div></div>
     <div class="lang" role="group" aria-label="Langue / Language">
-      <button type="button" data-lang="fr" aria-pressed="true">FR</button>
-      <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      <button type="button" data-lang="en" aria-pressed="true">EN</button>
+      <button type="button" data-lang="fr" aria-pressed="false">FR</button>
     </div>
   </header>
   <main id="app" aria-live="polite"></main>
@@ -75,14 +75,14 @@ const T = {
         low: "Not at all", high: "Completely", endT: "Thank you!", endSub: "Thanks for taking part, and happy holidays!", offline: "Connection lost, retrying…",
         foot: "Answers are anonymous", chars: n => `${n} characters left` },
 };
-let lang = localStorage.getItem('ejq-lang') || ((navigator.language || 'fr').toLowerCase().startsWith('fr') ? 'fr' : 'en');
+let lang = localStorage.getItem('ejq-lang2') || 'en';
 const pid = (() => { let p = localStorage.getItem('ejq-pid'); if (!p) { p = rid(16); localStorage.setItem('ejq-pid', p); } return p; })();
 const app = document.getElementById('app');
 let state = null, shownKey = '', mine = JSON.parse(sessionStorage.getItem('ejq-mine') || '{}');
 const saveMine = () => sessionStorage.setItem('ejq-mine', JSON.stringify(mine));
 
 snow(document.querySelector('.snow'), 28);
-document.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { lang = b.dataset.lang; localStorage.setItem('ejq-lang', lang); shownKey = ''; render(); });
+document.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { lang = b.dataset.lang; localStorage.setItem('ejq-lang2', lang); shownKey = ''; render(); });
 
 function render() {
   const t = T[lang];
