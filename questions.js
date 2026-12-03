@@ -2,8 +2,8 @@
 // type : "text" (réponses libres) ou "rating" (note de min à max).
 export const QUESTIONS = [
   { id: 'q1', type: 'text',
-    fr: "Par rapport à ce qu'Agnes vient de présenter, y a-t-il des points sur lesquels vous voulez réagir ?",
-    en: "Following Agnes's presentation, is there anything you would like to react to?" },
+    fr: "Par rapport à ce qu'Agnès vient de présenter, y a-t-il des points sur lesquels vous voulez réagir ?",
+    en: "Following Agnès's presentation, is there anything you would like to react to?" },
   { id: 'q2', type: 'text',
     fr: "Par rapport à ce qui a été présenté, comment vous projetez-vous ? Quels sont vos principaux enjeux ?",
     en: "Based on what was presented, how do you see yourself applying it? What are your main challenges?" },
